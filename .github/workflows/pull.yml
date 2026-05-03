@@ -1,0 +1,36 @@
+name: Pull and Release Docker Images
+
+on:
+  workflow_dispatch:
+    inputs:
+      images:
+        description: "Comma-separated images (no spaces)"
+        required: true
+        default: "ghcr.io/open-webui/open-webui:main,qdrant/qdrant:latest"
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Pull, save and gzip
+        run: |
+          mkdir -p out
+          IFS=',' read -ra IMGS <<< "${{ github.event.inputs.images }}"
+          for img in "${IMGS[@]}"; do
+            echo "::group::Pulling $img"
+            docker pull "$img"
+            fname=$(echo "$img" | sed 's#[/:]#_#g').tar
+            docker save "$img" -o "out/$fname"
+            gzip -1 "out/$fname"
+            ls -lh "out/$fname.gz"
+            echo "::endgroup::"
+          done
+
+      - name: Create Release with artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: docker-images-${{ github.run_number }}
+          name: Docker Images ${{ github.run_number }}
+          files: out/*.gz
