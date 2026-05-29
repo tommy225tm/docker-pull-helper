@@ -15,9 +15,11 @@ jobs:
       contents: write
     steps:
       - name: Pull, save and gzip
+        env:
+          INPUT_IMAGES: ${{ github.event.inputs.images }}
         run: |
           mkdir -p out
-          IFS=',' read -ra IMGS <<< "${{ github.event.inputs.images }}"
+          IFS=',' read -ra IMGS <<< "$INPUT_IMAGES"
           for img in "${IMGS[@]}"; do
             echo "::group::Pulling $img"
             docker pull "$img"
@@ -29,7 +31,7 @@ jobs:
           done
 
       - name: Create Release with artifacts
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: docker-images-${{ github.run_number }}
           name: Docker Images ${{ github.run_number }}
